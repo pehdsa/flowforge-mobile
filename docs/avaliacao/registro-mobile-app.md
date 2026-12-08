@@ -40,4 +40,10 @@ The Activity view after the v1.3.13 restart added a stronger signal: it recorded
 
 Reproduction after the handoff: I closed the FlowForge window through the visible `Arquivo > Fechar Janela` path, reopened the Desktop, entered `mobile-app` again, and the cockpit immediately restored the old transcript plus workers #5/#7. The screen simultaneously showed `nenhum executor estava rodando` and `last exit: signal:SIGTERM`, while ACE appeared as `acordando...`. This reproduced the restoration defect in a fresh visible Desktop launch; the second session was closed without dispatching new work.
 
+## Isolated-project bootstrap (observed 2026-12-08)
+
+To avoid the restored session, a copy was created at `/Volumes/trabalho/projetos/mobile-app-flowforge-clean`, with a new local Git repository and remote `pehdsa/flowforge-mobile`. A direct push to `main` was rejected by FlowForge Rule #18; the feature branch `codex/flowforge-mobile` was pushed successfully. The visible Desktop registered the copy with repo-id `7afe8176797a` and accepted the Claude trust permission.
+
+The first attempt to set the global task folder to the project root failed with `worktree already registered under a different repo-id`, even though the project had just been registered. The suggested recovery was destructive (`rm -rf ~/.flowforge/repos`), so it was not used. Choosing a separate empty task folder through the UI unexpectedly created a fourth project (`flowforge-task-store-clean`) rather than simply setting a task location. After returning to the code project, the terminal remained blank and no ACE session appeared. This is a separate bootstrap/state defect: a clean project can be registered and trusted, but the UI does not clearly start its ACE panel or explain the missing global task-store prerequisite.
+
 Note: rows marked `~` are ACE estimates written before the clock was checked. The first real `date -u` read was 15:05, so the earlier rows are probably 10–25 min early.

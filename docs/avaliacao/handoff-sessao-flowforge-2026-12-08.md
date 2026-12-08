@@ -23,6 +23,12 @@ Continuar a avaliação do FlowForge para o projeto de reencontro de pets, mas e
 
 Após fechar a janela pela interface (`Arquivo > Fechar Janela`) e reabrir o Desktop, o projeto `mobile-app` voltou a mostrar imediatamente o transcript antigo e os workers #5/#7. O rodapé informou `nenhum executor estava rodando` e `last exit: signal:SIGTERM`, enquanto o ACE aparecia como `acordando...`. A reprodução ocorreu em uma nova abertura visível e foi encerrada sem qualquer novo dispatch. Portanto, reabrir o mesmo projeto não é suficiente para obter uma sessão limpa; a próxima tentativa deve usar um identificador de sessão/projeto realmente novo ou aguardar correção do mecanismo de restauração.
 
+## Resultado da tentativa de isolamento
+
+Foi criada a cópia `/Volumes/trabalho/projetos/mobile-app-flowforge-clean`, com Git local, sem o `.git` original, e remote `https://github.com/pehdsa/flowforge-mobile.git`. A branch `codex/flowforge-mobile` foi publicada; `main` foi corretamente bloqueada pela regra de proteção de branch. O novo projeto recebeu repo-id `7afe8176797a` e a permissão de confiança do Claude.
+
+O FlowForge depois acusou que a raiz já estava registrada sob outro repo-id ao tentar usá-la como pasta global de tarefas. A recuperação destrutiva sugerida não foi executada. A tentativa de escolher uma pasta vazia separada criou um projeto auxiliar e, ao voltar ao projeto de código, deixou o terminal vazio, sem ACE. Não iniciar workers até a inicialização do painel ACE ficar visível e confirmada.
+
 ## Evidências já produzidas
 
 Leia antes de agir:
