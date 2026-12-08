@@ -1,0 +1,51 @@
+# Build context is the repository root (docker/php/Dockerfile copies docker/php/* and backend/*).
+# Keep the context small and keep secrets and local state out of every image.
+
+# VCS and tooling state
+.git
+.gitignore
+.github
+.flowforge
+.claude
+.idea
+.vscode
+**/.DS_Store
+
+# Not part of the PHP image
+docs
+mobile
+compose.yaml
+compose.*.yaml
+docker/postgres
+docker/nginx
+**/node_modules
+
+# Secrets and local env files (backend/.env.example is allowed)
+.env
+.env.*
+backend/.env
+backend/.env.*
+!backend/.env.example
+**/*.pem
+**/*.key
+**/auth.json
+
+# Installed by composer inside the build
+backend/vendor
+
+# Runtime state (directories are re-created by the Dockerfile)
+backend/storage/app/*
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/storage/framework/testing/*
+backend/storage/logs/*
+backend/bootstrap/cache/*.php
+backend/public/storage
+backend/public/hot
+
+# Test and coverage output
+backend/.phpunit.cache
+backend/.phpunit.result.cache
+backend/coverage
+backend/build

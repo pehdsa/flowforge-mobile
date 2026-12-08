@@ -1,0 +1,196 @@
+# FlowForge work-node ledger (ADR-0053) — feature/ticket nodes keyed by
+# FF-native work-ids. parent_work_id is the sole parentage authority;
+# provider/provider_ref are replaceable pointers. Work-ids are collision-
+# resistant, but a merge can still drop a node's lines at the seam: after a
+# conflict here, `flowforge trail heal --check` proves the text.
+schema_version = 1
+
+[[node]]
+work_id = "wk_3J7FMNR9SZ"
+kind = "feature"
+provider = "github"
+provider_ref = "3"
+parent_work_id = ""
+title = "[EPIC] Reencontro de pets — Fase 1: API com PostGIS e matching em fila, app Expo com os cinco estados de tela"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9T0"
+kind = "ticket"
+provider = "github"
+provider_ref = "4"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Registrar fase 1: docs, Docker e plano no repositório"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9T1"
+kind = "ticket"
+provider = "github"
+provider_ref = "5"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Fundação da API Laravel 12 só API com Sanctum, Postgres e Redis"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9T2"
+kind = "ticket"
+provider = "github"
+provider_ref = "6"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Design das telas mobile: navegação, estados e acessibilidade"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9T3"
+kind = "ticket"
+provider = "github"
+provider_ref = "7"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Fundação do app Expo com navegação, cliente da API e cinco estados de tela"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9T4"
+kind = "ticket"
+provider = "github"
+provider_ref = "8"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Esquema PostGIS: migrations, enums, constraints e seeders"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9T5"
+kind = "ticket"
+provider = "github"
+provider_ref = "9"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Conta: cadastro, login por aparelho, saída, recuperação e exclusão"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9T6"
+kind = "ticket"
+provider = "github"
+provider_ref = "10"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Catálogos, pets e fotos com processamento em fila"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9T7"
+kind = "ticket"
+provider = "github"
+provider_ref = "11"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Registros perdido/encontrado/avistado com máquina de estados e mapa PostGIS"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9T8"
+kind = "ticket"
+provider = "github"
+provider_ref = "12"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Motor de matching heurístico em fila, idempotente e explicável"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9T9"
+kind = "ticket"
+provider = "github"
+provider_ref = "13"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Matches: listar, confirmar e descartar com trilha de ações"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9TA"
+kind = "ticket"
+provider = "github"
+provider_ref = "14"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Notificações em fila, push por interface e preferências do usuário"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9TB"
+kind = "ticket"
+provider = "github"
+provider_ref = "15"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Scheduler: lembretes, reprocessamento, expiração e limpeza"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9TC"
+kind = "ticket"
+provider = "github"
+provider_ref = "16"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Telas de conta: boas-vindas, entrar, cadastrar e recuperar acesso"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9TD"
+kind = "ticket"
+provider = "github"
+provider_ref = "17"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Início com mapa, lista, filtros e permissão de localização"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9TE"
+kind = "ticket"
+provider = "github"
+provider_ref = "18"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Meus pets: cadastrar, editar e fotos"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9TF"
+kind = "ticket"
+provider = "github"
+provider_ref = "19"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Reportar perdido, encontrado e avistado"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9TG"
+kind = "ticket"
+provider = "github"
+provider_ref = "20"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Detalhe do registro, matches e ações, notificações e configurações"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"
+
+[[node]]
+work_id = "wk_3J7FMNR9TH"
+kind = "ticket"
+provider = "github"
+provider_ref = "21"
+parent_work_id = "wk_3J7FMNR9SZ"
+title = "Registrar a avaliação do FlowForge por fase e o parecer final"
+created_at = "2026-12-08T16:05:12Z"
+lifecycle = "active"

@@ -1,0 +1,189 @@
+{
+  "hooks": {
+    "PermissionDenied": [
+      {
+        "hooks": [
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/permission-denied-meter.sh\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/permission-denied-meter.sh\" || exit 0",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": ""
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/log-agent-usage.sh\" ] \u0026\u0026 [ ! -e \"$HOME/.flowforge/hooks-templates/.hook-dispatch\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/log-agent-usage.sh\" || exit 0",
+            "timeout": 10,
+            "type": "command"
+          },
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/artifact-commit-sweep.sh\" ] \u0026\u0026 [ ! -e \"$HOME/.flowforge/hooks-templates/.hook-dispatch\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/artifact-commit-sweep.sh\" || exit 0",
+            "timeout": 15,
+            "type": "command"
+          }
+        ],
+        "matcher": "Task"
+      },
+      {
+        "hooks": [
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/capture-token-usage.sh\" ] \u0026\u0026 [ ! -e \"$HOME/.flowforge/hooks-templates/.hook-dispatch\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/capture-token-usage.sh\" || exit 0",
+            "timeout": 30,
+            "type": "command"
+          },
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/emit-ace-working.sh\" ] \u0026\u0026 [ ! -e \"$HOME/.flowforge/hooks-templates/.hook-dispatch\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/emit-ace-working.sh\" || exit 0",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "*"
+      },
+      {
+        "hooks": [
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/clear-needs-you.sh\" ] \u0026\u0026 [ ! -e \"$HOME/.flowforge/hooks-templates/.hook-dispatch\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/clear-needs-you.sh\" || exit 0",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "AskUserQuestion"
+      },
+      {
+        "hooks": [
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/ace-cron-guard.sh\" ] \u0026\u0026 [ ! -e \"$HOME/.flowforge/hooks-templates/.hook-dispatch\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/ace-cron-guard.sh\" || exit 0",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "CronCreate|CronDelete|CronList"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/guard-census.sh\" ] \u0026\u0026 [ ! -e \"$HOME/.flowforge/hooks-templates/.hook-dispatch\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/guard-census.sh\" || exit 0",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": ""
+      },
+      {
+        "hooks": [
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/emit-needs-you.sh\" ] \u0026\u0026 [ ! -e \"$HOME/.flowforge/hooks-templates/.hook-dispatch\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/emit-needs-you.sh\" founder || exit 0",
+            "timeout": 10,
+            "type": "command"
+          },
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/askquestion-gate-guard.sh\" ] \u0026\u0026 [ ! -e \"$HOME/.flowforge/hooks-templates/.hook-dispatch\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/askquestion-gate-guard.sh\" || exit 0",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "AskUserQuestion"
+      },
+      {
+        "hooks": [
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/brief-dispatch-guard.sh\" ] \u0026\u0026 [ ! -e \"$HOME/.flowforge/hooks-templates/.hook-dispatch\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/brief-dispatch-guard.sh\" || exit 0",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "Agent"
+      },
+      {
+        "hooks": [
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/worker-authority-guard.sh\" ] \u0026\u0026 [ ! -e \"$HOME/.flowforge/hooks-templates/.hook-dispatch\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/worker-authority-guard.sh\" || exit 0",
+            "timeout": 10,
+            "type": "command"
+          },
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/stash-guard.sh\" ] \u0026\u0026 [ ! -e \"$HOME/.flowforge/hooks-templates/.hook-dispatch\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/stash-guard.sh\" || exit 0",
+            "timeout": 10,
+            "type": "command"
+          },
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/db-lane-guard.sh\" ] \u0026\u0026 [ ! -e \"$HOME/.flowforge/hooks-templates/.hook-dispatch\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/db-lane-guard.sh\" || exit 0",
+            "timeout": 10,
+            "type": "command"
+          },
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/git-lane-guard.sh\" ] \u0026\u0026 [ ! -e \"$HOME/.flowforge/hooks-templates/.hook-dispatch\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/git-lane-guard.sh\" || exit 0",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "Bash"
+      },
+      {
+        "hooks": [
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/adr-number-guard.sh\" ] \u0026\u0026 [ ! -e \"$HOME/.flowforge/hooks-templates/.hook-dispatch\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/adr-number-guard.sh\" || exit 0",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "Write"
+      },
+      {
+        "hooks": [
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/worker-authority-guard.sh\" ] \u0026\u0026 [ ! -e \"$HOME/.flowforge/hooks-templates/.hook-dispatch\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/worker-authority-guard.sh\" || exit 0",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit"
+      },
+      {
+        "hooks": [
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/ace-cron-guard.sh\" ] \u0026\u0026 [ ! -e \"$HOME/.flowforge/hooks-templates/.hook-dispatch\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/ace-cron-guard.sh\" || exit 0",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "CronCreate"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/emit-ace-reply.sh\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/emit-ace-reply.sh\" || exit 0",
+            "timeout": 30,
+            "type": "command"
+          },
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/recap-gate.sh\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/recap-gate.sh\" || exit 0",
+            "timeout": 30,
+            "type": "command"
+          }
+        ],
+        "matcher": "*"
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "command": "[ -x \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/emit-ace-user.sh\" ] \u0026\u0026 exec \"$CLAUDE_PROJECT_DIR/.flowforge/hooks/emit-ace-user.sh\" || exit 0",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "*"
+      }
+    ]
+  }
+}

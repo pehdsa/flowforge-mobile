@@ -1,0 +1,301 @@
+# mobile-app — local stack (Laravel 12 API + PostgreSQL/PostGIS + Redis + workers + scheduler).
+#
+# NOTHING here is started by agents. Static check only:
+#   docker compose -f compose.yaml config -q
+#   docker compose -f compose.yaml --profile s3 --profile tools config -q
+#
+# Person's first run (documented in docs/01-arquitetura-e-decisoes.md, section "Primeira execução"):
+#   1. docker compose --profile tools run --rm composer install
+#   2. set APP_KEY in ./.env
+#   3. docker compose --profile tools run --rm migrate
+#   4. docker compose up -d
+#
+# Every value comes from ./.env (compose interpolation) with a default, so the file parses with no .env.
+# Container env vars take precedence over backend/.env inside Laravel.
+
+name: mobile-app
+
+# ---------------------------------------------------------------------------
+# Shared fragments
+# ---------------------------------------------------------------------------
+x-php-build: &php-build
+  context: .
+  dockerfile: docker/php/Dockerfile
+  target: ${PHP_TARGET:-dev}
+  args:
+    HOST_UID: ${HOST_UID:-1000}
+    HOST_GID: ${HOST_GID:-1000}
+    INSTALL_IMAGICK: ${INSTALL_IMAGICK:-false}
+
+x-app-env: &app-env
+  APP_NAME: ${APP_NAME:-mobile-app}
+  APP_ENV: ${APP_ENV:-local}
+  APP_KEY: ${APP_KEY:-}
+  APP_DEBUG: ${APP_DEBUG:-true}
+  APP_URL: ${APP_URL:-http://localhost:8080}
+  APP_LOCALE: ${APP_LOCALE:-pt_BR}
+  APP_OPTIMIZE_ON_BOOT: ${APP_OPTIMIZE_ON_BOOT:-false}
+  # Structured logs (JSON lines on stderr).
+  LOG_CHANNEL: ${LOG_CHANNEL:-stderr}
+  LOG_LEVEL: ${LOG_LEVEL:-debug}
+  LOG_STDERR_FORMATTER: ${LOG_STDERR_FORMATTER:-Monolog\Formatter\JsonFormatter}
+  # PostgreSQL + PostGIS
+  DB_CONNECTION: pgsql
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_DATABASE: ${DB_DATABASE:-mobileapp}
+  DB_USERNAME: ${DB_USERNAME:-mobileapp}
+  DB_PASSWORD: ${DB_PASSWORD:-mobileapp}
+  # Redis: queue, cache, locks. Password always on (same default as the redis service).
+  REDIS_CLIENT: phpredis
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_PASSWORD: ${REDIS_PASSWORD:-mobileapp-redis}
+  REDIS_DB: "0"
+  REDIS_CACHE_DB: "1"
+  QUEUE_CONNECTION: redis
+  REDIS_QUEUE: default
+  # Must stay above the longest worker --timeout (matching: 150 s).
+  REDIS_QUEUE_RETRY_AFTER: ${REDIS_QUEUE_RETRY_AFTER:-180}
+  CACHE_STORE: redis
+  # API only, token auth: no session store is used.
+  SESSION_DRIVER: array
+  MAIL_MAILER: ${MAIL_MAILER:-log}
+  # Photos (D8): disk `photos`, local by default; s3 works with MinIO (profile s3).
+  PHOTOS_DISK: ${PHOTOS_DISK:-local}
+  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-mobileapp}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-mobileapp-secret}
+  AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+  AWS_BUCKET: ${AWS_BUCKET:-mobileapp-photos}
+  AWS_ENDPOINT: ${AWS_ENDPOINT:-http://minio:9000}
+  AWS_URL: ${AWS_URL:-}
+  AWS_USE_PATH_STYLE_ENDPOINT: ${AWS_USE_PATH_STYLE_ENDPOINT:-true}
+  # Auth (D4): token lifetime in minutes (60 days).
+  SANCTUM_EXPIRATION: ${SANCTUM_EXPIRATION:-86400}
+  # Scheduler (D7): app in UTC, scheduled events in Sao Paulo time.
+  SCHEDULE_TIMEZONE: ${SCHEDULE_TIMEZONE:-America/Sao_Paulo}
+  # Matching (D6)
+  MATCHING_RADIUS_KM: ${MATCHING_RADIUS_KM:-10}
+  MATCHING_WINDOW_DAYS: ${MATCHING_WINDOW_DAYS:-30}
+  MATCHING_THRESHOLD: ${MATCHING_THRESHOLD:-45}
+  MATCHING_MAX_OPEN_PER_REPORT: ${MATCHING_MAX_OPEN_PER_REPORT:-20}
+  # Push (D7): log sender only in phase 1.
+  PUSH_DRIVER: ${PUSH_DRIVER:-log}
+
+x-php-service: &php-service
+  build: *php-build
+  image: ${PHP_IMAGE:-mobile-app/php}:${PHP_TARGET:-dev}
+  environment:
+    <<: *app-env
+  volumes:
+    # dev: code from ./backend (created by the backend foundation issue).
+    - ./backend:/var/www/html
+    # Uploaded originals (tmp) and processed photos (public), shared api <-> worker <-> nginx.
+    - app_storage:/var/www/html/storage/app
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  # -------------------------------------------------------------------------
+  # Data tier (network `data`, internal: no egress, no published ports)
+  # -------------------------------------------------------------------------
+  postgres:
+    # postgis/postgis publishes amd64 only (registry checked 2026-12-08), so the platform is
+    # explicit; on Apple Silicon it runs under emulation. Native arm64:
+    #   POSTGIS_IMAGE=imresamu/postgis:17-3.5-alpine POSTGIS_PLATFORM=linux/arm64
+    image: ${POSTGIS_IMAGE:-postgis/postgis:17-3.5-alpine}
+    platform: ${POSTGIS_PLATFORM:-linux/amd64}
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-mobileapp}
+      POSTGRES_USER: ${DB_USERNAME:-mobileapp}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-mobileapp}
+      TZ: UTC
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
+    shm_size: 256m
+    restart: unless-stopped
+    networks: [data]
+
+  redis:
+    image: redis:7.4-alpine
+    # AOF on (queue survives a restart); noeviction so queued jobs are never evicted.
+    command: >-
+      redis-server --appendonly yes --appendfsync everysec
+      --maxmemory-policy noeviction
+      --requirepass "${REDIS_PASSWORD:-mobileapp-redis}"
+    environment:
+      # redis-cli reads the password from REDISCLI_AUTH (keeps it off the command line).
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-mobileapp-redis}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+    networks: [data]
+
+  # -------------------------------------------------------------------------
+  # Application tier
+  # -------------------------------------------------------------------------
+  api:
+    <<: *php-service
+    # php-fpm (image CMD). Never `artisan serve`.
+    healthcheck:
+      test: ["CMD-SHELL", "SCRIPT_NAME=/fpm-ping SCRIPT_FILENAME=/fpm-ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 15s
+    networks: [edge, data]
+
+  nginx:
+    image: nginxinc/nginx-unprivileged:1.28-alpine
+    ports:
+      # 0.0.0.0 by default so a phone on the same Wi-Fi can reach the API (dev build).
+      - "${APP_BIND:-0.0.0.0}:${APP_PORT:-8080}:8080"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - app_storage:/var/www/html/storage/app:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/nginx-health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
+    restart: unless-stopped
+    networks: [edge]
+
+  # Matching has its own worker so a burst of heavy PostGIS scans never delays notifications.
+  worker-matching:
+    <<: *php-service
+    command:
+      - php
+      - artisan
+      - queue:work
+      - redis
+      - --queue=matching
+      - --sleep=1
+      - --tries=3
+      - --backoff=30
+      - --timeout=150
+      - --max-time=3600
+      - --memory=256
+    stop_grace_period: 160s
+    deploy:
+      replicas: ${MATCHING_WORKERS:-1}
+    networks: [data]
+
+  # Notifications first, then default (photo processing, misc). Needs egress for the
+  # future Expo push sender, hence `edge`.
+  worker:
+    <<: *php-service
+    command:
+      - php
+      - artisan
+      - queue:work
+      - redis
+      - --queue=notifications,default
+      - --sleep=1
+      - --tries=3
+      - --backoff=10
+      - --timeout=90
+      - --max-time=3600
+      - --memory=256
+    stop_grace_period: 100s
+    deploy:
+      replicas: ${DEFAULT_WORKERS:-1}
+    networks: [edge, data]
+
+  # Exactly one scheduler. It only enqueues jobs (D7); the work runs in the workers.
+  scheduler:
+    <<: *php-service
+    command: ["php", "artisan", "schedule:work"]
+    stop_grace_period: 30s
+    networks: [data]
+
+  # -------------------------------------------------------------------------
+  # One-off tools (profile `tools`): never run on `up`.
+  # -------------------------------------------------------------------------
+  migrate:
+    <<: *php-service
+    profiles: ["tools"]
+    command: ["php", "artisan", "migrate", "--force", "--no-interaction"]
+    restart: "no"
+    networks: [data]
+
+  composer:
+    <<: *php-service
+    profiles: ["tools"]
+    build:
+      <<: *php-build
+      target: dev
+    image: ${PHP_IMAGE:-mobile-app/php}:dev
+    entrypoint: ["composer"]
+    command: ["install", "--no-interaction"]
+    restart: "no"
+    depends_on: {}
+    # Needs internet to download packages; no database.
+    networks: [edge]
+
+  # -------------------------------------------------------------------------
+  # S3-compatible storage (profile `s3`): NOT required for the first run.
+  # minio/minio images are no longer published (Docker Hub repo denied, checked 2026-12-08);
+  # Chainguard's free build is used. Pin a digest before any shared use.
+  # -------------------------------------------------------------------------
+  minio:
+    image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio:latest}
+    profiles: ["s3"]
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:-mobileapp}
+      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:-mobileapp-secret}
+    ports:
+      - "${MINIO_BIND:-127.0.0.1}:${MINIO_PORT:-9000}:9000"
+      - "${MINIO_BIND:-127.0.0.1}:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    restart: unless-stopped
+    networks: [edge, data]
+
+  # Creates the private bucket once (mc reads credentials from MC_HOST_<alias>, no shell needed).
+  minio-init:
+    image: ${MINIO_CLIENT_IMAGE:-cgr.dev/chainguard/minio-client:latest}
+    profiles: ["s3"]
+    environment:
+      MC_HOST_local: http://${AWS_ACCESS_KEY_ID:-mobileapp}:${AWS_SECRET_ACCESS_KEY:-mobileapp-secret}@minio:9000
+    command: ["mb", "--ignore-existing", "local/${AWS_BUCKET:-mobileapp-photos}"]
+    depends_on:
+      minio:
+        condition: service_started
+    restart: on-failure:10
+    networks: [data]
+
+networks:
+  # Published ports and egress (nginx, api, worker, minio console, composer).
+  edge: {}
+  # Postgres, Redis, MinIO API: no route to the outside world.
+  data:
+    internal: true
+
+volumes:
+  pg_data:
+  redis_data:
+  app_storage:
+  minio_data:
