@@ -1,6 +1,6 @@
 {
   "trackingSystem": {
-    "provider": "github",
+    "type": "github",
     "repository": "pehdsa/flowforge-mobile"
   }
 }
